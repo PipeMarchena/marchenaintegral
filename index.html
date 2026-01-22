@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MarchenaIntegral - Gestión Jurídica</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Iconos (Phosphor) -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        marchena: {
+                            900: '#0f172a', // Azul oscuro profundo
+                            800: '#1e293b', // Azul corporativo
+                            700: '#334155',
+                            50: '#f8fafc',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body { background-color: #f1f5f9; }
+        .card-shadow { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); }
+        .transition-all { transition-property: all; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 300ms; }
+    </style>
+</head>
+<body class="text-slate-800 pb-20">
+
+    <!-- Navbar -->
+    <nav class="bg-marchena-900 text-white p-4 sticky top-0 z-50 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <i class="ph-fill ph-scales text-3xl text-blue-400"></i>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wide">MarchenaIntegral</h1>
+                    <p class="text-xs text-slate-400">Sistema de Gestión de Propuestas</p>
+                </div>
+            </div>
+            <button onclick="openModal()" class="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2.5 rounded-lg font-semibold flex items-center gap-2 transition-all shadow-md active:transform active:scale-95">
+                <i class="ph-bold ph-plus"></i> Nueva Propuesta
+            </button>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-6">
+        
+        <!-- Dashboard / Estadísticas -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 mb-8">
+            <!-- Contador -->
+            <div class="md:col-span-2 bg-white rounded-xl p-6 card-shadow border-l-4 border-blue-600 flex flex-col justify-center items-center">
+                <h3 class="text-slate-500 text-xs font-bold uppercase tracking-wider mb-2">Total Propuestas</h3>
+                <span id="totalCount" class="text-5xl font-bold text-marchena-900">0</span>
+            </div>
+
+            <!-- Gráfico Equipo -->
+            <div class="md:col-span-5 bg-white rounded-xl p-4 card-shadow relative">
+                <h3 class="text-slate-500 text-xs font-bold uppercase tracking-wider absolute top-4 left-4">Participación del Equipo</h3>
+                <div class="h-40 w-full flex justify-center items-center mt-4">
+                    <canvas id="teamChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Gráfico Éxito -->
+            <div class="md:col-span-5 bg-white rounded-xl p-4 card-shadow relative">
+                <h3 class="text-slate-500 text-xs font-bold uppercase tracking-wider absolute top-4 left-4">Efectividad (Respuestas)</h3>
+                <div class="h-40 w-full flex justify-center items-center mt-4">
+                    <canvas id="responseChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tablero Kanban -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+            
+            <!-- Columna Luis -->
+            <div class="flex flex-col h-full">
+                <div class="bg-marchena-800 text-white p-3 rounded-t-xl flex justify-between items-center shadow-md">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center font-bold text-sm">LC</div>
+                        <span class="font-semibold">Luis Cabrera</span>
+                    </div>
+                    <span id="count-Luis" class="bg-white/20 px-2 py-0.5 rounded text-xs">0</span>
+                </div>
+                <div id="col-Luis" class="bg-slate-200/60 p-3 rounded-b-xl min-h-[500px] space-y-3 border-2 border-dashed border-slate-300">
+                    <!-- Cards se inyectan aquí -->
+                </div>
+            </div>
+
+            <!-- Columna María -->
+            <div class="flex flex-col h-full">
+                <div class="bg-marchena-800 text-white p-3 rounded-t-xl flex justify-between items-center shadow-md">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-full bg-purple-500 flex items-center justify-center font-bold text-sm">MC</div>
+                        <span class="font-semibold">María Caro</span>
+                    </div>
+                    <span id="count-Maria" class="bg-white/20 px-2 py-0.5 rounded text-xs">0</span>
+                </div>
+                <div id="col-Maria" class="bg-slate-200/60 p-3 rounded-b-xl min-h-[500px] space-y-3 border-2 border-dashed border-slate-300">
+                    <!-- Cards se inyectan aquí -->
+                </div>
+            </div>
+
+            <!-- Columna Daniel -->
+            <div class="flex flex-col h-full">
+                <div class="bg-marchena-800 text-white p-3 rounded-t-xl flex justify-between items-center shadow-md">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center font-bold text-sm">DM</div>
+                        <span class="font-semibold">Daniel Marchena</span>
+                    </div>
+                    <span id="count-Daniel" class="bg-white/20 px-2 py-0.5 rounded text-xs">0</span>
+                </div>
+                <div id="col-Daniel" class="bg-slate-200/60 p-3 rounded-b-xl min-h-[500px] space-y-3 border-2 border-dashed border-slate-300">
+                    <!-- Cards se inyectan aquí -->
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Nueva Sección: Resumen de Litigios -->
+        <div class="bg-white rounded-xl p-6 shadow-lg border border-slate-200">
+            <h2 class="text-xl font-bold text-marchena-900 mb-6 flex items-center gap-2">
+                <i class="ph-fill ph-list-dashes"></i> Resumen de Litigios
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                
+                <!-- Lista Luis -->
+                <div>
+                    <h3 class="text-sm font-bold text-blue-600 uppercase border-b-2 border-blue-100 pb-2 mb-3">Luis Cabrera</h3>
+                    <ul id="list-Luis" class="space-y-2 text-sm">
+                        <!-- Items -->
+                    </ul>
+                </div>
+
+                <!-- Lista Maria -->
+                <div>
+                    <h3 class="text-sm font-bold text-purple-600 uppercase border-b-2 border-purple-100 pb-2 mb-3">María Caro</h3>
+                    <ul id="list-Maria" class="space-y-2 text-sm">
+                        <!-- Items -->
+                    </ul>
+                </div>
+
+                <!-- Lista Daniel -->
+                <div>
+                    <h3 class="text-sm font-bold text-emerald-600 uppercase border-b-2 border-emerald-100 pb-2 mb-3">Daniel Marchena</h3>
+                    <ul id="list-Daniel" class="space-y-2 text-sm">
+                        <!-- Items -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modal Formulario -->
+    <div id="modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-[100] backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden transform scale-100 transition-transform">
+            <div class="bg-marchena-900 px-6 py-4 flex justify-between items-center border-b border-slate-700">
+                <h3 class="text-white font-bold text-lg">Nueva Propuesta</h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white transition"><i class="ph-bold ph-x text-xl"></i></button>
+            </div>
+            <form onsubmit="addProposal(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Radicado / ID</label>
+                    <input type="text" id="inputRadicado" required class="w-full border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none text-slate-800" placeholder="Ej: 2024-001">
+                </div>
+                
+                <!-- Nuevos Campos Separados -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Demandante</label>
+                        <input type="text" id="inputDemandante" required class="w-full border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none text-slate-800" placeholder="Quien demanda">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Demandado</label>
+                        <input type="text" id="inputDemandado" required class="w-full border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none text-slate-800" placeholder="A quien defiendes">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Fecha Presentación</label>
+                        <input type="date" id="inputDate" required class="w-full border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Enviado Por</label>
+                        <select id="inputLawyer" class="w-full border border-slate-300 rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white text-slate-800">
+                            <option value="Luis">Luis Cabrera</option>
+                            <option value="Maria">María Caro</option>
+                            <option value="Daniel">Daniel Marchena</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="pt-2">
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg shadow-lg hover:shadow-xl transition-all">Crear Propuesta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Botón Reset Flotante (Opcional, para limpiar datos) -->
+    <button onclick="resetData()" class="fixed bottom-4 right-4 bg-slate-200 hover:bg-red-100 text-slate-500 hover:text-red-600 p-2 rounded-full shadow text-xs transition" title="Borrar todos los datos">
+        <i class="ph-bold ph-trash"></i>
+    </button>
+
+    <script>
+        // --- CONFIGURACIÓN Y ESTADO ---
+        let proposals = JSON.parse(localStorage.getItem('marchenaData')) || [];
+        
+        // MIGRACIÓN DE DATOS (Compatibilidad hacia atrás si ya creaste datos con la versión anterior)
+        proposals = proposals.map(p => {
+            if (!p.demandante && p.partes) {
+                // Intento simple de migrar el string viejo
+                return { ...p, demandante: p.partes, demandado: "(Ver detalle)" };
+            }
+            return p;
+        });
+
+        const stepsConfig = {
+            1: { label: "1. Inv. Empresarial", colorClass: "bg-amber-100 text-amber-700 border-amber-300", dot: "bg-amber-500" },
+            2: { label: "2. Estrategia Defensa", colorClass: "bg-indigo-100 text-indigo-700 border-indigo-300", dot: "bg-indigo-500" },
+            3: { label: "3. Creación Propuesta", colorClass: "bg-fuchsia-100 text-fuchsia-700 border-fuchsia-300", dot: "bg-fuchsia-500" },
+            4: { label: "4. Propuesta Enviada", colorClass: "bg-blue-100 text-blue-800 border-blue-300", dot: "bg-blue-600" }
+        };
+
+        let chartInstanceTeam = null;
+        let chartInstanceResponse = null;
+
+        document.getElementById('inputDate').valueAsDate = new Date();
+
+        // --- FUNCIONES CORE ---
+
+        function saveData() {
+            localStorage.setItem('marchenaData', JSON.stringify(proposals));
+            renderBoard();
+            updateCharts();
+            renderSummaryLists();
+        }
+
+        function openModal() {
+            document.getElementById('modal').classList.remove('hidden');
+            document.getElementById('modal').classList.add('flex');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.add('hidden');
+            document.getElementById('modal').classList.remove('flex');
+        }
+
+        function addProposal(e) {
+            e.preventDefault();
+            const radicado = document.getElementById('inputRadicado').value;
+            const demandante = document.getElementById('inputDemandante').value;
+            const demandado = document.getElementById('inputDemandado').value;
+            const date = document.getElementById('inputDate').value;
+            const lawyer = document.getElementById('inputLawyer').value;
+
+            const newProposal = {
+                id: Date.now(),
+                radicado,
+                demandante,
+                demandado,
+                date,
+                lawyer,
+                step: 1, 
+                status: 'pending' 
+            };
+
+            proposals.push(newProposal);
+            saveData();
+            
+            // Reset form
+            document.getElementById('inputRadicado').value = '';
+            document.getElementById('inputDemandante').value = '';
+            document.getElementById('inputDemandado').value = '';
+            closeModal();
+        }
+
+        function advanceStep(id) {
+            const prop = proposals.find(p => p.id === id);
+            if (prop && prop.step < 4) {
+                prop.step++;
+                saveData();
+            }
+        }
+
+        function setOutcome(id, outcome) {
+            const prop = proposals.find(p => p.id === id);
+            if (prop) {
+                prop.status = outcome;
+                saveData();
+            }
+        }
+
+        // Función de borrado actualizada
+        function deleteProposal(id) {
+            // Confirmación simple
+            if(window.confirm('¿Seguro que deseas ELIMINAR este proceso permanentemente?')) {
+                proposals = proposals.filter(p => p.id !== id);
+                saveData();
+            }
+        }
+
+        function resetData() {
+            if(confirm('¿Estás seguro de BORRAR TODOS los datos?')) {
+                localStorage.removeItem('marchenaData');
+                proposals = [];
+                renderBoard();
+                updateCharts();
+                renderSummaryLists();
+            }
+        }
+
+        function timeSince(dateString) {
+            const date = new Date(dateString);
+            const today = new Date();
+            date.setHours(0,0,0,0);
+            today.setHours(0,0,0,0);
+            
+            const diffTime = Math.abs(today - date);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+
+            if (date.getTime() === today.getTime()) return "Hoy";
+            return `Hace ${diffDays} días`;
+        }
+
+        // --- RENDERIZADO ---
+
+        function renderBoard() {
+            document.getElementById('totalCount').innerText = proposals.length;
+            
+            const cols = { Luis: 0, Maria: 0, Daniel: 0 };
+            
+            document.getElementById('col-Luis').innerHTML = '';
+            document.getElementById('col-Maria').innerHTML = '';
+            document.getElementById('col-Daniel').innerHTML = '';
+
+            proposals.forEach(p => {
+                cols[p.lawyer]++;
+                
+                let cardHTML = '';
+                const timeText = timeSince(p.date);
+                
+                // Botón de eliminar más visible y accesible
+                const deleteBtn = `
+                    <button onclick="deleteProposal(${p.id})" class="absolute top-2 right-2 text-red-300 hover:text-red-600 bg-white/50 hover:bg-white rounded p-1 transition z-10" title="Eliminar proceso">
+                        <i class="ph-bold ph-trash text-lg"></i>
+                    </button>
+                `;
+
+                if (p.status !== 'pending') {
+                    const isSuccess = p.status === 'responded';
+                    const statusColor = isSuccess ? 'bg-emerald-50 border-emerald-500' : 'bg-red-50 border-red-500';
+                    const icon = isSuccess ? 'ph-check-circle text-emerald-600' : 'ph-x-circle text-red-600';
+                    const text = isSuccess ? 'RESPONDIDO' : 'NO RESPONDIDO';
+
+                    cardHTML = `
+                        <div class="bg-white rounded-lg p-4 card-shadow border-l-4 ${statusColor} relative group">
+                            ${deleteBtn}
+                            <div class="flex justify-between items-start mb-2 pr-6">
+                                <span class="text-xs font-bold text-slate-400">#${p.radicado}</span>
+                                <span class="text-[10px] bg-slate-100 px-2 py-0.5 rounded-full text-slate-500 font-medium">${timeText}</span>
+                            </div>
+                            <div class="mb-3">
+                                <p class="text-[10px] text-slate-500 font-bold uppercase">Demandado</p>
+                                <h4 class="font-bold text-slate-800 text-sm leading-tight">${p.demandado}</h4>
+                                <p class="text-[10px] text-slate-400 mt-1">vs ${p.demandante}</p>
+                            </div>
+                            <div class="flex items-center gap-2 mt-2 font-bold ${isSuccess ? 'text-emerald-700' : 'text-red-700'}">
+                                <i class="ph-fill ${icon} text-lg"></i>
+                                <span class="text-xs">${text}</span>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    const stepData = stepsConfig[p.step];
+                    
+                    let dots = '<div class="flex gap-1 mb-3">';
+                    for(let i=1; i<=4; i++) {
+                        let color = i <= p.step ? stepsConfig[i].dot : 'bg-slate-200';
+                        dots += `<div class="h-1.5 flex-1 rounded-full ${color}"></div>`;
+                    }
+                    dots += '</div>';
+
+                    let actionBtn = '';
+                    if (p.step < 4) {
+                        actionBtn = `
+                            <button onclick="advanceStep(${p.id})" class="mt-3 w-full bg-slate-800 hover:bg-slate-700 text-white text-xs py-2 rounded font-medium flex justify-center items-center gap-2 transition">
+                                <span>Hecho: ${stepsConfig[p.step].label}</span>
+                                <i class="ph-bold ph-arrow-right"></i>
+                            </button>
+                        `;
+                    } else {
+                        actionBtn = `
+                            <div class="mt-3 grid grid-cols-2 gap-2">
+                                <button onclick="setOutcome(${p.id}, 'responded')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs py-2 rounded font-medium">Respondieron</button>
+                                <button onclick="setOutcome(${p.id}, 'no_responded')" class="bg-red-500 hover:bg-red-600 text-white text-xs py-2 rounded font-medium">No resp.</button>
+                            </div>
+                        `;
+                    }
+
+                    cardHTML = `
+                        <div class="bg-white rounded-lg p-4 card-shadow border border-slate-100 relative group">
+                            ${deleteBtn}
+                            <div class="flex justify-between items-start mb-2 pr-6">
+                                <span class="text-xs font-bold text-slate-400">#${p.radicado}</span>
+                                <span class="text-[10px] bg-slate-100 px-2 py-0.5 rounded-full text-slate-500 font-medium flex items-center gap-1">
+                                    <i class="ph-bold ph-calendar"></i> ${timeText}
+                                </span>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <p class="text-[10px] text-slate-500 font-bold uppercase">Demandado</p>
+                                <h4 class="font-bold text-slate-800 text-sm leading-tight">${p.demandado}</h4>
+                                <p class="text-[10px] text-slate-400 mt-1">vs ${p.demandante}</p>
+                            </div>
+                            
+                            ${dots}
+                            
+                            <div class="text-xs font-semibold ${stepData.colorClass.split(' ')[1]} mb-1">
+                                Estado: ${stepData.label}
+                            </div>
+                            
+                            ${actionBtn}
+                        </div>
+                    `;
+                }
+
+                document.getElementById(`col-${p.lawyer}`).innerHTML += cardHTML;
+            });
+
+            document.getElementById('count-Luis').innerText = cols.Luis;
+            document.getElementById('count-Maria').innerText = cols.Maria;
+            document.getElementById('count-Daniel').innerText = cols.Daniel;
+        }
+
+        // --- RENDERIZADO DE LISTA PEQUEÑA (NUEVO) ---
+        function renderSummaryLists() {
+            const listIds = ['Luis', 'Maria', 'Daniel'];
+            
+            // Limpiar listas
+            listIds.forEach(id => {
+                const el = document.getElementById(`list-${id}`);
+                if(el) el.innerHTML = '';
+            });
+
+            proposals.forEach(p => {
+                const listEl = document.getElementById(`list-${p.lawyer}`);
+                if (listEl) {
+                    const li = document.createElement('li');
+                    li.className = "flex justify-between items-center bg-slate-50 p-2 rounded border border-slate-100";
+                    li.innerHTML = `
+                        <div class="flex flex-col">
+                            <span class="font-bold text-slate-700">${p.demandado}</span>
+                            <span class="text-[10px] text-slate-500">Dte: ${p.demandante}</span>
+                        </div>
+                        <span class="text-[10px] font-mono text-slate-400">#${p.radicado}</span>
+                    `;
+                    listEl.appendChild(li);
+                }
+            });
+            
+            // Mensaje si vacio
+            listIds.forEach(id => {
+                 const el = document.getElementById(`list-${id}`);
+                 if(el && el.children.length === 0) {
+                     el.innerHTML = '<li class="text-xs text-slate-400 italic">Sin casos activos</li>';
+                 }
+            });
+        }
+
+        function updateCharts() {
+            const counts = { Luis: 0, Maria: 0, Daniel: 0 };
+            proposals.forEach(p => counts[p.lawyer]++);
+            
+            let responded = 0;
+            let noResponded = 0;
+            let pending = 0;
+            
+            proposals.forEach(p => {
+                if(p.status === 'responded') responded++;
+                else if(p.status === 'no_responded') noResponded++;
+                else pending++;
+            });
+
+            const ctxTeam = document.getElementById('teamChart').getContext('2d');
+            if(chartInstanceTeam) chartInstanceTeam.destroy();
+            
+            chartInstanceTeam = new Chart(ctxTeam, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Luis', 'María', 'Daniel'],
+                    datasets: [{
+                        data: [counts.Luis, counts.Maria, counts.Daniel],
+                        backgroundColor: ['#3b82f6', '#a855f7', '#10b981'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right', labels: { boxWidth: 10, font: {size: 10} } }
+                    }
+                }
+            });
+
+            const ctxResp = document.getElementById('responseChart').getContext('2d');
+            if(chartInstanceResponse) chartInstanceResponse.destroy();
+
+            chartInstanceResponse = new Chart(ctxResp, {
+                type: 'pie',
+                data: {
+                    labels: ['Respondieron', 'No Resp.', 'En Proceso'],
+                    datasets: [{
+                        data: [responded, noResponded, pending],
+                        backgroundColor: ['#10b981', '#ef4444', '#cbd5e1'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right', labels: { boxWidth: 10, font: {size: 10} } }
+                    }
+                }
+            });
+        }
+
+        // --- INICIALIZACIÓN ---
+        renderBoard();
+        renderSummaryLists();
+        updateCharts();
+
+    </script>
+</body>
+</html>
